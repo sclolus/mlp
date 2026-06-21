@@ -2,10 +2,13 @@
 name = "mlp"
 version = "0.1.0"
 edition = "2024"
-default-run = "feedforward"
+default-run = "trainer"
 
 [dependencies]
 clap = { version = "4.5.49", features = ["derive"] }
+ndarray-rand = "0.16.0"
 pest = "2.8.2"
 pest_derive = "2.8.2"
 plotters = "0.3.7"
+rand = "0.10.1"
+serde = { version = "1.0.228", features = ["derive"] }

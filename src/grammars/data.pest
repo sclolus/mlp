@@ -1,9 +1,9 @@
 WHITESPACE = _{ "\t" | " " }
 number = @{ ASCII_DIGIT+ }
 float = @{ ( "-" | "+" )? ~ number ~ ( "." ~ number)? }
-mileage = { float }
-price = { float }
-record = { mileage ~ "," ~ price }
-_header = @{ "km" ~ "," ~ "price" }
+id_number = @{ number }
+feature = { float }
+diagnosis = { "B" | "M" }
+record = { id_number ~ "," ~ diagnosis ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature ~ "," ~ feature }
 newline = _{ "\n" }
-csv_file = _{ ( SOI ~ _header ~ newline ) ~ ( ( record ~ ( newline ~ record )* ~ newline?) | ( record ~ newline? ) )? ~ EOI}
+csv_file = _{ SOI ~ ( ( record ~ ( newline ~ record )* ~ newline?) | ( record ~ newline? ) )? ~ EOI}
