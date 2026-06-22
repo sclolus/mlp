@@ -6,9 +6,10 @@ default-run = "trainer"
 
 [dependencies]
 clap = { version = "4.5.49", features = ["derive"] }
+ndarray = { version = "0.17.2", features = ["serde"] }
 ndarray-rand = "0.16.0"
 pest = "2.8.2"
 pest_derive = "2.8.2"
 plotters = "0.3.7"
-rand = "0.10.1"
+rand = "0.9"
 serde = { version = "1.0.228", features = ["derive"] }

@@ -1,0 +1,5 @@
+i
+h 12 sigmoid
+h 10 sigmoid
+h 13 tanh
+o

@@ -1,0 +1,60 @@
+* TODO Separate
+* DONE CLI options
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:26]
+*** DONE training/validation proportions
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:25]
+*** DONE normalization method
+- State "DONE"       from "TODO"       [2026-06-21 Sun 20:38]
+**** DONE standard
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:25]
+**** DONE min max scaling
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:25]
+**** DONE robust scaling
+- State "DONE"       from "TODO"       [2026-06-21 Sun 20:38]
+**** DONE min max scaling [-1 ; 1]
+- State "DONE"       from "TODO"       [2026-06-21 Sun 20:05]
+*** DONE specify raw dataset
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:26]
+*** DONE specify training dataset file
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:26]
+*** DONE specify validation dataset file
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:26]
+** DONE Parse
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:26]
+** DONE Normalize (stats based on training, normalize both training and validation set)
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:26]
+** DONE Output to data_training.csv, data_validation.csv
+
+- State "DONE"       from "TODO"       [2026-06-21 Sun 13:26]
+* TODO Train
+** TODO CLI options
+*** TODO --epochs
+*** TODO --batch-size
+*** TODO --weight-init [random,Xavier,He,zeros]
+*** TODO --model-file <file> (defaults: model.nparray)
+*** TODO --training-file <file> (defaults: data_training.csv)
+*** TODO --learning-rate <alpha> (defaults: 0.01)
+*** TODO --epsilon <epsilon> (defaults: 0.01)
+*** TODO --topology-file (defaults: model.topology)
+** TODO Topology file parsing
+** TODO Model design
+** TODO Model serialization
+** TODO Feedforward
+** TODO Backpropagation
+** TODO Activation functions and derivatives
+*** TODO Sigmoid
+*** TODO ReLu
+*** TODO Softmax
+*** TODO Tanh
+** TODO Plotting
+*** TODO to define
+
+* TODO Predict
+** TODO CLI options
+*** TODO --batch-size
+*** TODO --model-file <file> (defaults: model.nparray)
+*** TODO --prediction-file <file> (defaults: data_validation.csv)
+
+** TODO Model deserialization
+** TODO Feedforward
+** TODO Model evaluation using BCE

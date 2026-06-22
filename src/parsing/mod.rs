@@ -1,3 +1,4 @@
+
 #[derive(Debug, Copy, Clone)]
 pub enum Diagnosis {
 	Benign,
@@ -32,50 +33,69 @@ pub struct Stats {
 	pub std: f64,
 }
 
-
-
-pub mod weights {
+pub mod topology {
 	use std::fs;
 	use pest::Parser;
 	use pest_derive::Parser;
+	use std::path::PathBuf;
+	use crate::{Activation, Topology};
+
 
 	#[derive(Parser)]
-	#[grammar = "src/grammars/weights.pest"]
-	struct WeightParser;
+	#[grammar = "src/grammars/topology.pest"]
+	struct TopologyParser;
 
-	
-	pub fn parse_weights_file() -> Result<(f64, f64), Box<dyn std::error::Error>> {
-		let contents = fs::read_to_string("weights").unwrap_or("0.0,0.0".to_string());
+	pub fn parse_topology_file(topology_path: PathBuf) -> Result<Topology, Box<dyn std::error::Error>> {
+		let contents = fs::read_to_string(topology_path)?;
 
-		match WeightParser::parse(Rule::file, &contents) {
+		match TopologyParser::parse(Rule::file, &contents) {
 			Ok(pairs) => {
-				let mut theta0: f64 = 0.0;
-				let mut theta1: f64 = 0.0;
+				let mut ilayer: bool = false;
+				let mut olayer: bool = false;
+				let mut layers: Vec<(usize, Activation)> = Vec::new();
+					
 
 				for pair in pairs {
 					// println!("{:?}: {}", pair.as_rule(), pair.as_str());
 
 					match pair.as_rule() {
-						Rule::theta0 => {
-							theta0 = pair
-								.as_str()
-								.parse::<f64>()
-								.or(Err("theta0 was not a float after all"))? // 
+						Rule::ilayer => {
+							if ilayer || olayer { return Err("ilayer should start the file and only start the file".into()) }
+							layers.push((30, Activation::Logistic));
+							ilayer = true
 						}
-						Rule::theta1 => {
-							theta1 = pair
-								.as_str()
-								.parse::<f64>()
-								.or(Err("theta1 was not a float after all"))?
+						Rule::olayer => {
+							if !ilayer || olayer { return Err("olayer should end the file and only end the file".into()) }
+							layers.push((2, Activation::Softmax));
+							olayer = true
 						}
-						_ => {}
+						Rule::hlayer => {
+							if !ilayer || olayer { return Err("hlayer(s) should only be in between ilayer and olayer".into()) }
+							for neuron_set in pair.into_inner() {
+								let mut inner = neuron_set.into_inner();
+								let n: usize = inner.next().unwrap().as_str().parse()?;
+								let activation: Activation = match inner.next().unwrap().as_str() {
+									"relu" => Activation::ReLu,
+									"sigmoid" => Activation::Logistic,
+									"logistic" => Activation::Logistic,
+									"tanh" => Activation::HyperbolicTangent,
+									"softmax" => return Err("softmax not implemented for hidden layers".into()),
+									_ => return Err("Activation token is not an activation token, should never happen".into())
+								};
+								layers.push((n, activation))
+							}
+						}
+						a => {
+							println!("->{:?}", a)
+						}
 					}
 				}
-				Ok((theta0, theta1))
+				Ok(Topology {
+					layers
+				})
 			}
 			Err(e) => {
-				eprintln!("Failed to parse weights: {}, using defaults", e);
-				Ok((0.0, 0.0))
+				Err(format!("Failed to parse topology file: {}", e).into())
 			}
 		}
 	}
@@ -85,7 +105,7 @@ pub mod weights {
 pub mod data {
 	use std::path::PathBuf;
 
-use super::{Entry, Diagnosis};
+	use super::{Entry, Diagnosis};
 	use pest::Parser;
 	use pest_derive::Parser;
 

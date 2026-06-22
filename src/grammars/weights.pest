@@ -1,7 +1,0 @@
-WHITESPACE = _{ " " | "\t"}
-number = @{ ASCII_DIGIT+ }
-float = @{ ( "-" | "+" )? ~ number ~ ( "." ~ number+ )? }
-theta0 = { float }
-theta1 = { float }
-weights = _{ theta0 ~ "," ~ theta1 }
-file = _{ SOI ~ weights ~ "\n"? ~ EOI }
