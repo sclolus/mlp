@@ -63,13 +63,14 @@ struct Cli {
 
 use plotters::prelude::*;
 
-fn plot_metric(values: &[f64], title: &str, y_label: &str, filename: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn plot_metric(train: &[f64], val: &[f64], title: &str, y_label: &str, filename: &str) -> Result<(), Box<dyn std::error::Error>> {
 	let root = BitMapBackend::new(filename, (800, 600)).into_drawing_area();
 	root.fill(&WHITE)?;
 
-	let max_y = values.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-	let min_y = values.iter().cloned().fold(f64::INFINITY, f64::min);
-	let n = values.len();
+	let all = train.iter().chain(val.iter());
+	let max_y = all.clone().cloned().fold(f64::NEG_INFINITY, f64::max);
+	let min_y = all.cloned().fold(f64::INFINITY, f64::min);
+	let n = train.len();
 
 	let mut chart = ChartBuilder::on(&root)
 		.caption(title, ("sans-serif", 40))
@@ -84,9 +85,16 @@ fn plot_metric(values: &[f64], title: &str, y_label: &str, filename: &str) -> Re
 		.draw()?;
 
 	chart.draw_series(LineSeries::new(
-		values.iter().enumerate().map(|(i, &v)| (i as f64, v)),
+		train.iter().enumerate().map(|(i, &v)| (i as f64, v)),
 		&BLUE,
-	))?;
+	))?.label("train").legend(|(x, y)| PathElement::new(vec![(x, y), (x + 20, y)], &BLUE));
+
+	chart.draw_series(LineSeries::new(
+		val.iter().enumerate().map(|(i, &v)| (i as f64, v)),
+		&RED,
+	))?.label("val").legend(|(x, y)| PathElement::new(vec![(x, y), (x + 20, y)], &RED));
+
+	chart.configure_series_labels().border_style(&BLACK).draw()?;
 
 	root.present()?;
 	Ok(())
@@ -214,6 +222,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let args = Cli::parse();
 
 	let mut entries = parse_data_file(args.training_dataset_file)?;
+	let mut validation_entries = parse_data_file(args.validation_dataset_file)?;
 	let topology = parse_topology_file(args.topology_file)?;
 
 	// println!("{:?}", entries);
@@ -281,13 +290,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 	let mut epoch_costs: Vec<f64> = Vec::with_capacity(epochs);
 	let mut epoch_accuracies: Vec<f64> = Vec::with_capacity(epochs);
+	let mut val_epoch_costs: Vec<f64> = Vec::with_capacity(epochs);
+	let mut val_epoch_accuracies: Vec<f64> = Vec::with_capacity(epochs);
+
+	let val_x = Array2::from(validation_entries.iter().map(|e| e.features).collect::<Vec<[f64; 30]>>()).t().to_owned();
+	let val_y = Array2::from_shape_vec(
+		(validation_entries.len(), 2),
+		validation_entries.iter().flat_map(|e| match e.diagnosis {
+			Diagnosis::Benign    => [1.0f64, 0.0],
+			Diagnosis::Malignant => [0.0f64, 1.0],
+		}).collect::<Vec<f64>>(),
+	)?.t().to_owned();
 
 	for epoch in 0..epochs {
 		entries.shuffle(&mut rng);
 
 		let mut batch_cost_sum = 0.0_f64;
 		let mut n_batches = 0_usize;
-		let mut batch_index = 0;
+		let mut n_correct = 0_usize;
 
 		for chunk in entries.chunks(batch_size) {
 			let y = Array2::from_shape_vec((chunk.len(), 2), chunk.iter().flat_map(|e| match e.diagnosis {
@@ -307,33 +327,41 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 				layer.bias.scaled_add(-learning_rate, &db);
 			}
 
+			n_correct += chunk.iter().enumerate()
+				.filter(|(i, e)| {
+					let col = output.column(*i);
+					matches!(e.diagnosis, Diagnosis::Benign) == (col[0] > col[1])
+				})
+				.count();
+
 			batch_cost_sum += cost;
 			n_batches += 1;
-			batch_index += 1;
 		}
 
 		let epoch_cost = batch_cost_sum / n_batches as f64;
+		let accuracy = n_correct as f64 / entries.len() as f64;
 		epoch_costs.push(epoch_cost);
+		epoch_accuracies.push(accuracy);
 
-		let flat_x: Vec<f64> = entries.iter().flat_map(|e| e.features.iter().copied()).collect();
-		let x_all = Array2::from_shape_vec((entries.len(), 30), flat_x)?.t().to_owned();
-		let cache_all = feedforward(&model, &x_all, epsilon);
-		let output_all = cache_all.last().unwrap().a.clone();
-		let n_correct = entries.iter().enumerate()
+		let val_output = feedforward(&model, &val_x, epsilon).pop().unwrap().a;
+		let val_cost = binary_cross_entropy(&val_output, &val_y);
+		let val_n_correct = validation_entries.iter().enumerate()
 			.filter(|(i, e)| {
-				let col = output_all.column(*i);
+				let col = val_output.column(*i);
 				matches!(e.diagnosis, Diagnosis::Benign) == (col[0] > col[1])
 			})
 			.count();
-		let accuracy = n_correct as f64 / entries.len() as f64;
-		epoch_accuracies.push(accuracy);
+		let val_accuracy = val_n_correct as f64 / validation_entries.len() as f64;
+		val_epoch_costs.push(val_cost);
+		val_epoch_accuracies.push(val_accuracy);
 
-		println!("Epoch {}/{}: loss {:.4}  accuracy {:.4}", epoch + 1, epochs, epoch_cost, accuracy);
+		println!("Epoch {}/{}: loss {:.4}  acc {:.4}  val_loss {:.4}  val_acc {:.4}",
+			epoch + 1, epochs, epoch_cost, accuracy, val_cost, val_accuracy);
 	}
 
 	if args.plot {
-		plot_metric(&epoch_costs, "Training Loss (CCE)", "Loss", "cost.png")?;
-		plot_metric(&epoch_accuracies, "Training Accuracy", "Accuracy", "accuracy.png")?;
+		plot_metric(&epoch_costs, &val_epoch_costs, "Loss (CCE)", "Loss", "cost.png")?;
+		plot_metric(&epoch_accuracies, &val_epoch_accuracies, "Accuracy", "Accuracy", "accuracy.png")?;
 	}
 
 	Ok(())
