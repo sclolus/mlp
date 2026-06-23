@@ -117,6 +117,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	// println!("{:?}", topology);
 	let mut layers: Vec<Layer> = Vec::with_capacity(topology.layers.len());
 	let cost_function: CostFunction = args.cost_function;
+	let cost_function_name: String = match cost_function {
+		CostFunction::BinaryCrossEntropyLoss => "BCE".to_owned(),
+		CostFunction::CategoricalCrossEntropyLoss => "CCE".to_owned(),
+	};
 
 	for (size, activation) in topology.layers.iter() {
 		let weights: Array2<f64>;
@@ -238,8 +242,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 		let val_cost = match cost_function {
 			CostFunction::BinaryCrossEntropyLoss => 
 				binary_cross_entropy(&val_output, &val_y),
-			CostFunction::CategoricalCrossEntropyLoss => 
-				binary_cross_entropy(&val_output, &val_y)
+			CostFunction::CategoricalCrossEntropyLoss =>
+				categorical_cross_entropy(&val_output, &val_y)
 		};
 		let val_n_correct = validation_entries.iter().enumerate()
 			.filter(|(i, e)| {
@@ -256,7 +260,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	}
 
 	if args.plot {
-		plot_metric(&epoch_costs, &val_epoch_costs, "Loss (CCE)", "Loss", "cost.png")?;
+		plot_metric(&epoch_costs, &val_epoch_costs, &format!("Loss ({})", cost_function_name), "Loss", "cost.png")?;
 		plot_metric(&epoch_accuracies, &val_epoch_accuracies, "Accuracy", "Accuracy", "accuracy.png")?;
 	}
 

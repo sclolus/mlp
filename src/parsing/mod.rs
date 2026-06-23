@@ -66,7 +66,20 @@ pub mod topology {
 						}
 						Rule::olayer => {
 							if !ilayer || olayer { return Err("olayer should end the file and only end the file".into()) }
-							layers.push((2, Activation::Softmax));
+							
+							let mut activation_function_pair = pair.into_inner();
+							let activation: Activation = match activation_function_pair.next() {
+								None => Activation::Softmax,
+								Some(p) => match p.as_str() {
+									"relu" => Activation::ReLu,
+									"sigmoid" | "logistic" => Activation::Logistic,
+									"tanh" => Activation::HyperbolicTangent,
+									"softmax" => Activation::Softmax,
+									_ => return Err("Activation token is not an activation token, should never happen".into())
+								}
+							};
+									
+							layers.push((2, activation));
 							olayer = true
 						}
 						Rule::hlayer => {
@@ -79,7 +92,8 @@ pub mod topology {
 									"sigmoid" => Activation::Logistic,
 									"logistic" => Activation::Logistic,
 									"tanh" => Activation::HyperbolicTangent,
-									"softmax" => return Err("softmax not implemented for hidden layers".into()),
+									"softmax" => Activation::Softmax,
+									// "softmax" => return Err("softmax not implemented for hidden layers".into()),
 									_ => return Err("Activation token is not an activation token, should never happen".into())
 								};
 								layers.push((n, activation))

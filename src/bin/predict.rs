@@ -22,6 +22,9 @@ struct Cli {
 	#[arg(short, long, default_value = "binary-cross-entropy-loss")]
 	cost_function: CostFunction,
 
+	#[arg(short, long, default_value_t = false)]
+	quiet: bool,
+	
 }
 
 
@@ -59,6 +62,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 		.count();
 	let sample_accuracy = sample_n_correct as f64 / sample_entries.len() as f64;
 
+	for (i, e) in sample_entries.iter().enumerate() {
+		let col = sample_output.column(i);
+		let predicted = if col[0] > col[1] { "Benign" } else { "Malignant" };
+		let expected = match e.diagnosis {
+			Diagnosis::Benign    => "Benign",
+			Diagnosis::Malignant => "Malignant",
+		};
+		let mark = if predicted == expected { "✅" } else { "❌" };
+		if !args.quiet { 
+			println!("{mark}  id: {}  predicted: {predicted}  expected: {expected}", e.id);
+		}
+	}
 	println!("{} loss {:.4}  acc {:.4}", cost_function_name, sample_cost, sample_accuracy);
 
 	Ok(())

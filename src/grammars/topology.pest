@@ -5,5 +5,5 @@ activation_function = { "sigmoid" | "logistic" | "relu" | "softmax" | "tanh" }
 neuron_set = { number ~ activation_function }
 hlayer = { "h" ~ neuron_set ~ "\n" }
 ilayer = { "i"  ~ "\n" }
-olayer = { "o"  ~ "\n" }
+olayer = { "o" ~ "\n" }
 file = _{ SOI ~ ilayer ~ hlayer+ ~ olayer  ~ "\n"? ~ EOI }
