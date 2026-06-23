@@ -1,13 +1,13 @@
 use std::path::PathBuf;
 
-use mlp::parsing::{Entry, Diagnosis};
+use mlp::parsing::{Diagnosis};
 use mlp::parsing::data::{parse_data_file};
 use mlp::parsing::topology::{parse_topology_file};
-use mlp::{Layer, Cache, Model, CostFunction, Activation, LayerType, feedforward, backpropagate, binary_cross_entropy, binary_cross_entropy_grad, categorical_cross_entropy, categorical_cross_entropy_grad};
+use mlp::{Layer, Model, CostFunction, LayerType, feedforward, backpropagate, binary_cross_entropy, binary_cross_entropy_grad, categorical_cross_entropy, categorical_cross_entropy_grad};
 
 use clap::Parser as ClapParser;
 use clap::ValueEnum;
-use ndarray::{Array2, Array1, Axis};
+use ndarray::{Array2};
 use ndarray_rand::rand_distr::{Uniform};
 use ndarray_rand::{RandomExt};
 use rand::seq::SliceRandom;
@@ -37,6 +37,9 @@ struct Cli {
 
 	#[arg(long, default_value_t = 1000)]
 	epochs: usize,
+
+	#[arg(long, default_value = None)]
+	patience: Option<usize>,
 
 	#[arg(long, default_value = None)]
 	epsilon: Option<f64>,
@@ -110,7 +113,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let args = Cli::parse();
 
 	let mut entries = parse_data_file(args.training_dataset_file)?;
-	let mut validation_entries = parse_data_file(args.validation_dataset_file)?;
+	let validation_entries = parse_data_file(args.validation_dataset_file)?;
 	let topology = parse_topology_file(args.topology_file)?;
 
 	// println!("{:?}", entries);
@@ -183,6 +186,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	let mut epoch_accuracies: Vec<f64> = Vec::with_capacity(epochs);
 	let mut val_epoch_costs: Vec<f64> = Vec::with_capacity(epochs);
 	let mut val_epoch_accuracies: Vec<f64> = Vec::with_capacity(epochs);
+
+	let mut best_val_loss = f64::INFINITY;
+	let mut best_model = model.clone();
+	let mut patience_counter: usize = 0;
 
 	let val_x = Array2::from(validation_entries.iter().map(|e| e.features).collect::<Vec<[f64; 30]>>()).t().to_owned();
 	let val_y = Array2::from_shape_vec(
@@ -257,6 +264,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 		println!("Epoch {}/{}: loss {:.4}  acc {:.4}  val_loss {:.4}  val_acc {:.4}",
 			epoch + 1, epochs, epoch_cost, accuracy, val_cost, val_accuracy);
+
+		if let Some(patience) = args.patience {
+			if val_cost < best_val_loss {
+				best_val_loss = val_cost;
+				best_model = model.clone();
+				patience_counter = 0;
+			} else {
+				patience_counter += 1;
+				if patience_counter >= patience {
+					println!("Early stopping at epoch {}", epoch + 1);
+					break;
+				}
+			}
+		}
 	}
 
 	if args.plot {
@@ -264,8 +285,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 		plot_metric(&epoch_accuracies, &val_epoch_accuracies, "Accuracy", "Accuracy", "accuracy.png")?;
 	}
 
+	let saved_model = if args.patience.is_some() { &best_model } else { &model };
 	let model_file = std::fs::File::create(args.model_file)?;
-	serde_json::to_writer(model_file, &model)?;
+	serde_json::to_writer(model_file, saved_model)?;
 
 	Ok(())
 }
