@@ -41,9 +41,6 @@ struct Cli {
 	#[arg(long, default_value = None)]
 	patience: Option<usize>,
 
-	#[arg(long, default_value = None)]
-	epsilon: Option<f64>,
-
 	#[arg(short, long, default_value_t = 64)]
 	batch_size: usize,
 
@@ -178,7 +175,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 	// println!("{:?}", model);
 	let learning_rate = args.learning_rate;
 	let epochs = args.epochs;
-	let epsilon = args.epsilon;
 	let batch_size = args.batch_size;
 	let mut rng = rand::rng();
 
@@ -214,7 +210,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 			}).collect::<Vec<f64>>())?.t().to_owned();
 			let x = Array2::from(chunk.iter().map(|e| e.features).collect::<Vec<[f64; 30]>>()).t().to_owned();
 
-			let mut cache = feedforward(&model, &x, epsilon);
+			let mut cache = feedforward(&model, &x);
 			let output = cache.last().unwrap().a.clone();
 			let (cost, cost_gradient) = match cost_function {
 				CostFunction::BinaryCrossEntropyLoss => (binary_cross_entropy(&output, &y),
@@ -245,7 +241,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 		epoch_costs.push(epoch_cost);
 		epoch_accuracies.push(accuracy);
 
-		let val_output = feedforward(&model, &val_x, epsilon).pop().unwrap().a;
+		let val_output = feedforward(&model, &val_x).pop().unwrap().a;
 		let val_cost = match cost_function {
 			CostFunction::BinaryCrossEntropyLoss => 
 				binary_cross_entropy(&val_output, &val_y),

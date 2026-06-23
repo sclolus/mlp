@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 		}).collect::<Vec<f64>>(),
 	)?.t().to_owned();
 
-	let sample_output = feedforward(&model, &sample_x, None).pop().unwrap().a;
+	let sample_output = feedforward(&model, &sample_x).pop().unwrap().a;
 	let sample_cost = match cost_function {
 		CostFunction::BinaryCrossEntropyLoss => binary_cross_entropy(&sample_output, &sample_y),
 		CostFunction::CategoricalCrossEntropyLoss => categorical_cross_entropy(&sample_output, &sample_y),

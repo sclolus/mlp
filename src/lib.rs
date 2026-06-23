@@ -141,7 +141,7 @@ pub fn binary_cross_entropy_grad(a: &Array2<f64>, y: &Array2<f64>) -> Array2<f64
 }
 
 
-pub fn feedforward(model: &Model, entries: &Array2<f64>, epsilon: Option<f64>) -> Vec<Cache> {
+pub fn feedforward(model: &Model, entries: &Array2<f64>) -> Vec<Cache> {
 	let mut input = entries.to_owned();
 		// = Array2::from(entries.iter().map(|e| e.features).collect::<Vec<[f64; 30]>>());
 	let mut cache: Vec<Cache> = Vec::with_capacity(model.layers.len());
